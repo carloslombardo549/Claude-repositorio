@@ -2,7 +2,7 @@
 
 ## Primeros pasos
 
-1. **Configuración › Empresa:** completa los datos fiscales, el logo, las condiciones y la vigencia.
+1. **Configuración › Empresa:** revisa los datos fiscales y completa el correo, el logo, las condiciones y la vigencia. En **Servicios**, marca como verificados los que correspondan.
 2. **Zonas de captación:** revisa Madrid y Sevilla y márcalas como confirmadas, o cámbialas.
 3. **Reglas de clasificación** y **Fases del embudo:** ajústalas a tu forma de trabajar.
 4. **Partidas y precios:** créalas o impórtalas y **aprueba** los precios. Cambiar un precio retira su aprobación.

@@ -14,8 +14,10 @@ La empresa es propietaria de todas las cuentas. No envíes contraseñas: invita 
 
 ## Datos que debe confirmar la empresa
 
-- [ ] NIF, domicilio, teléfono, correo, logo y color
-- [ ] Servicios que ofrece
+- [ ] NIF, domicilio, teléfono y color, tomados de su web
+- [ ] Correo de contacto para los presupuestos
+- [ ] Logo para fondo claro, en PNG o JPG: el de la web lleva el nombre en blanco
+- [ ] Los cinco servicios tomados de su web y en qué ciudades se prestan (anuncia también Córdoba, Castellón y Barcelona)
 - [ ] Zonas de captación: Madrid 35.000 € y Sevilla 25.000 € son solo la propuesta del encargo
 - [ ] Reglas y puntos de clasificación de leads
 - [ ] Partidas y tarifas, con quién puede aprobarlas

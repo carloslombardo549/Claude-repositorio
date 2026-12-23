@@ -52,7 +52,8 @@ Next.js 16 (App Router, TypeScript) → Supabase (PostgreSQL 17, autenticación,
 - **Cola en PostgreSQL**, no n8n: un servicio menos y mismas garantías. n8n puede conectarse por webhooks firmados.
 - **El asistente no escribe.** Crea propuestas; al confirmarlas se vuelven a comprobar los permisos de quien confirma.
 - **Una credencial, una organización.** Email y WhatsApp solo funcionan para `INTEGRATIONS_ORG_ID`.
-- **Identidad neutral.** La web de la empresa no se pudo consultar desde el entorno de desarrollo. Solo se cargan los datos del encargo; servicios, tarifas, contacto y logo están vacíos. Madrid (35.000 €) y Sevilla (25.000 €) figuran «sin confirmar».
+- **Datos de la empresa.** El alta carga lo publicado en sergioimpulsa.com el 23/12/2026 (NIF, domicilio, teléfono, color y cinco servicios, estos «sin verificar») y las zonas del encargo: Madrid (35.000 €) y Sevilla (25.000 €), «sin confirmar». Son un criterio de captación, no la cobertura. Todo es editable.
+- **Logo pendiente.** El de la web lleva el nombre en blanco y no se lee en los PDF. Hace falta una versión para fondo claro; hasta entonces se muestra el nombre.
 - **Código anterior retirado.** El repositorio contenía una demo de otra empresa («ACAI»), sin servidor y con datos ficticios. Sigue en el historial de Git (`98aec69`).
 
 ## Límites
