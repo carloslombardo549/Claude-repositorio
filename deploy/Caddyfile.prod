@@ -1,0 +1,35 @@
+# HTTPS automático (Let's Encrypt). APP_DOMAIN debe apuntar a este servidor y los puertos 80/443 estar abiertos.
+{
+	admin off
+}
+{$APP_DOMAIN} {
+	encode zstd gzip
+	# Solo se publica lo imprescindible de Supabase: descarga de archivos firmados y verificación de correo.
+	handle_path /storage/v1/* {
+		@firmado path /object/sign/*
+		reverse_proxy @firmado storage:5000
+		respond 404
+	}
+	handle /auth/v1/verify {
+		uri strip_prefix /auth/v1
+		reverse_proxy auth:9999
+	}
+	handle {
+		reverse_proxy app:3000
+	}
+}
+# Red interna de Docker: la usa la aplicación en el servidor. No publicar el puerto 8000.
+:8000 {
+	handle /health {
+		respond "ok"
+	}
+	handle_path /auth/v1/* {
+		reverse_proxy auth:9999
+	}
+	handle_path /rest/v1/* {
+		reverse_proxy rest:3000
+	}
+	handle_path /storage/v1/* {
+		reverse_proxy storage:5000
+	}
+}

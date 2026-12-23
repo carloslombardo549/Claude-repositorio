@@ -1,0 +1,161 @@
+# Pila completa autoalojada: Supabase mínimo (Postgres, Auth, REST, Storage) + aplicación + worker + HTTPS.
+# Desarrollo: npm run stack:up (sin app). Producción: docker compose --profile prod up -d --build
+name: sergio-impulsa
+x-logging: &logging
+  driver: json-file
+  options: { max-size: "10m", max-file: "5" }
+
+services:
+  db:
+    image: supabase/postgres:17.6.1.136
+    restart: unless-stopped
+    logging: *logging
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Ejecuta npm run stack:env}
+      JWT_SECRET: ${JWT_SECRET:?}
+      JWT_EXP: "3600"
+    volumes:
+      - db-data:/var/lib/postgresql/data
+      - db-config:/etc/postgresql-custom
+      - ./deploy/db-roles.sql:/docker-entrypoint-initdb.d/init-scripts/99-roles.sql:ro
+    ports: ["127.0.0.1:${DB_PORT:-54322}:5432"]
+    healthcheck: { test: ["CMD", "pg_isready", "-U", "postgres", "-h", "localhost"], interval: 3s, timeout: 5s, retries: 40 }
+
+  auth:
+    image: supabase/gotrue:v2.200.0
+    restart: unless-stopped
+    logging: *logging
+    depends_on: { db: { condition: service_healthy } }
+    environment:
+      GOTRUE_API_HOST: 0.0.0.0
+      GOTRUE_API_PORT: "9999"
+      API_EXTERNAL_URL: ${SUPABASE_PUBLIC_URL}/auth/v1
+      GOTRUE_DB_DRIVER: postgres
+      GOTRUE_DB_DATABASE_URL: postgres://supabase_auth_admin:${POSTGRES_PASSWORD}@db:5432/postgres
+      GOTRUE_SITE_URL: ${APP_URL}
+      GOTRUE_URI_ALLOW_LIST: ${APP_URL}/auth/callback
+      # Sin registro abierto: solo se entra por invitación.
+      GOTRUE_DISABLE_SIGNUP: "true"
+      GOTRUE_JWT_ADMIN_ROLES: service_role
+      GOTRUE_JWT_AUD: authenticated
+      GOTRUE_JWT_DEFAULT_GROUP_NAME: authenticated
+      GOTRUE_JWT_EXP: "3600"
+      GOTRUE_JWT_SECRET: ${JWT_SECRET}
+      GOTRUE_PASSWORD_MIN_LENGTH: "12"
+      GOTRUE_EXTERNAL_EMAIL_ENABLED: "true"
+      GOTRUE_MAILER_AUTOCONFIRM: "false"
+      GOTRUE_SMTP_ADMIN_EMAIL: ${AUTH_SMTP_FROM:-no-responder@localhost.localdomain}
+      GOTRUE_SMTP_HOST: ${AUTH_SMTP_HOST:-mailpit}
+      GOTRUE_SMTP_PORT: ${AUTH_SMTP_PORT:-1025}
+      GOTRUE_SMTP_USER: ${AUTH_SMTP_USER:-}
+      GOTRUE_SMTP_PASS: ${AUTH_SMTP_PASS:-}
+      GOTRUE_SMTP_SENDER_NAME: Gestión integral
+      GOTRUE_MAILER_URLPATHS_RECOVERY: /verify
+    healthcheck: { test: ["CMD", "wget", "-q", "--spider", "http://localhost:9999/health"], interval: 3s, timeout: 5s, retries: 40 }
+
+  rest:
+    image: postgrest/postgrest:v14.18
+    restart: unless-stopped
+    logging: *logging
+    depends_on: { db: { condition: service_healthy } }
+    environment:
+      PGRST_DB_URI: postgres://authenticator:${POSTGRES_PASSWORD}@db:5432/postgres
+      PGRST_DB_SCHEMAS: public
+      PGRST_DB_EXTRA_SEARCH_PATH: public,extensions
+      PGRST_DB_ANON_ROLE: anon
+      PGRST_DB_MAX_ROWS: "5000"
+      PGRST_JWT_SECRET: ${JWT_SECRET}
+      PGRST_ADMIN_SERVER_PORT: "3001"
+      PGRST_SERVER_HOST: 0.0.0.0
+    healthcheck: { test: ["CMD", "postgrest", "--ready"], interval: 3s, timeout: 5s, retries: 40 }
+
+  storage:
+    image: supabase/storage-api:v1.112.8
+    restart: unless-stopped
+    logging: *logging
+    depends_on: { db: { condition: service_healthy }, rest: { condition: service_started } }
+    environment:
+      ANON_KEY: ${SUPABASE_ANON_KEY}
+      SERVICE_KEY: ${SUPABASE_SERVICE_ROLE_KEY}
+      POSTGREST_URL: http://rest:3000
+      AUTH_JWT_SECRET: ${JWT_SECRET}
+      PGRST_JWT_SECRET: ${JWT_SECRET}
+      DATABASE_URL: postgres://supabase_storage_admin:${POSTGRES_PASSWORD}@db:5432/postgres
+      STORAGE_PUBLIC_URL: ${SUPABASE_PUBLIC_URL}
+      REQUEST_ALLOW_X_FORWARDED_PATH: "true"
+      FILE_SIZE_LIMIT: "20971520"
+      STORAGE_BACKEND: file
+      GLOBAL_S3_BUCKET: local
+      FILE_STORAGE_BACKEND_PATH: /var/lib/storage
+      TENANT_ID: local
+      REGION: local
+      ENABLE_IMAGE_TRANSFORMATION: "false"
+    volumes: ["storage-data:/var/lib/storage"]
+    healthcheck: { test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:5000/status"], interval: 3s, timeout: 5s, retries: 40 }
+
+  gateway:
+    image: caddy:2.11.9-alpine
+    restart: unless-stopped
+    logging: *logging
+    depends_on: { auth: { condition: service_healthy }, rest: { condition: service_healthy }, storage: { condition: service_healthy } }
+    environment: { APP_DOMAIN: "${APP_DOMAIN:-}" }
+    volumes:
+      - ./deploy/${CADDYFILE:-Caddyfile.dev}:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+    ports: ["${GATEWAY_BIND:-127.0.0.1:54321}:8000", "${HTTP_BIND:-127.0.0.1:8080}:80", "${HTTPS_BIND:-127.0.0.1:8443}:443"]
+    healthcheck: { test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:8000/health"], interval: 3s, timeout: 5s, retries: 20 }
+
+  mailpit: # Solo desarrollo: captura correos, no los entrega.
+    image: axllent/mailpit:v1.29.0
+    ports: ["127.0.0.1:${MAILPIT_PORT:-54324}:8025", "127.0.0.1:${MAILPIT_SMTP_PORT:-54325}:1025"]
+
+  migrate:
+    profiles: [prod]
+    build: .
+    image: sergio-impulsa-app
+    command: ["node", "scripts/migrate.mjs"]
+    environment: { DATABASE_URL: "postgres://postgres:${POSTGRES_PASSWORD}@db:5432/postgres" }
+    # Storage crea su esquema al arrancar; las políticas del bucket dependen de él.
+    depends_on: { storage: { condition: service_healthy }, auth: { condition: service_healthy } }
+
+  app:
+    profiles: [prod]
+    image: sergio-impulsa-app
+    restart: unless-stopped
+    logging: *logging
+    depends_on: { migrate: { condition: service_completed_successfully }, gateway: { condition: service_healthy } }
+    environment: &appenv
+      SUPABASE_URL: http://gateway:8000
+      SUPABASE_PUBLIC_URL: ${SUPABASE_PUBLIC_URL}
+      SUPABASE_ANON_KEY: ${SUPABASE_ANON_KEY}
+      SUPABASE_SERVICE_ROLE_KEY: ${SUPABASE_SERVICE_ROLE_KEY}
+      APP_URL: ${APP_URL}
+      APP_SECRET: ${APP_SECRET}
+      WEBHOOK_SECRET: ${WEBHOOK_SECRET}
+      WORKER_SECRET: ${WORKER_SECRET}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      ANTHROPIC_MODEL: ${ANTHROPIC_MODEL:-claude-opus-5-6}
+      ANTHROPIC_EFFORT: ${ANTHROPIC_EFFORT:-medium}
+      ANTHROPIC_FALLBACKS: ${ANTHROPIC_FALLBACKS:-default}
+      INTEGRATIONS_ORG_ID: ${INTEGRATIONS_ORG_ID:-}
+      SMTP_URL: ${SMTP_URL:-}
+      SMTP_FROM: ${SMTP_FROM:-}
+      WHATSAPP_API_VERSION: ${WHATSAPP_API_VERSION:-}
+      WHATSAPP_PHONE_NUMBER_ID: ${WHATSAPP_PHONE_NUMBER_ID:-}
+      WHATSAPP_ACCESS_TOKEN: ${WHATSAPP_ACCESS_TOKEN:-}
+      WHATSAPP_APP_SECRET: ${WHATSAPP_APP_SECRET:-}
+      WHATSAPP_VERIFY_TOKEN: ${WHATSAPP_VERIFY_TOKEN:-}
+      VOYAGE_API_KEY: ${VOYAGE_API_KEY:-}
+      TRUST_PROXY: "1"
+    healthcheck: { test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:3000/api/health"], interval: 10s, timeout: 5s, retries: 12 }
+
+  worker:
+    profiles: [prod]
+    image: sergio-impulsa-app
+    restart: unless-stopped
+    logging: *logging
+    command: ["node", "scripts/worker.mjs"]
+    depends_on: { app: { condition: service_healthy } }
+    environment: { WORKER_TARGET: "http://app:3000", WORKER_SECRET: "${WORKER_SECRET}" }
+
+volumes: { db-data: {}, db-config: {}, storage-data: {}, caddy-data: {} }

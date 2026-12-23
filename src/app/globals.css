@@ -1,0 +1,41 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Public Sans Variable", ui-sans-serif, system-ui, sans-serif;
+  --color-canvas: #f1f4f4;
+  --color-surface: #ffffff;
+  --color-ink: #17211f;
+  --color-muted: #566462;
+  --color-line: #d7dedd;
+  --color-brand: var(--brand);
+  --color-brand-ink: var(--brand-ink);
+  --color-brand-text: var(--brand-text);
+  --color-ok: #1c6b41; --color-ok-bg: #e2f1e8;
+  --color-warn: #845000; --color-warn-bg: #fbeed3;
+  --color-bad: #a32a22; --color-bad-bg: #fbe6e3;
+}
+:root { --brand: #1d4b52; --brand-ink: #ffffff; --brand-text: #1d4b52; }
+
+@layer base {
+  html { color-scheme: light; }
+  body { @apply bg-canvas text-ink font-sans text-[15px] leading-normal antialiased; }
+  h1, h2, h3 { text-wrap: balance; }
+  :focus-visible { outline: 2px solid var(--color-brand-text); outline-offset: 2px; border-radius: 4px; }
+  ::selection { background: color-mix(in srgb, var(--color-brand) 22%, white); }
+  button:not(:disabled), summary { cursor: pointer; }
+}
+@layer components {
+  .btn { @apply inline-flex min-h-10 items-center justify-center gap-2 rounded-md border border-line bg-surface px-3.5 py-2 text-sm font-medium whitespace-nowrap hover:border-muted disabled:opacity-55; }
+  .btn-primary { @apply border-transparent bg-brand text-brand-ink; }
+  .btn-primary:hover:not(:disabled) { filter: brightness(1.12); border-color: transparent; }
+  .btn-danger { @apply border-bad/40 text-bad; }
+  .btn-sm { @apply min-h-8 px-2.5 py-1 text-[13px]; }
+  .input { @apply block min-h-10 w-full rounded-md border border-[#94a3a1] bg-surface px-3 py-2 text-[15px]; }
+  .input[aria-invalid="true"] { @apply border-bad; }
+  .panel { @apply rounded-lg border border-line bg-surface; }
+  .link { @apply text-brand-text underline decoration-line underline-offset-3 hover:decoration-current; }
+  .th { @apply px-3 py-2.5 text-left text-[13px] font-medium whitespace-nowrap text-muted; }
+  .td { @apply px-3 py-2.5 align-top; }
+  .num { @apply text-right tabular-nums whitespace-nowrap; }
+}
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }

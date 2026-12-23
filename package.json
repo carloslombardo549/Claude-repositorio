@@ -1,28 +1,59 @@
 {
-  "name": "ai-client-acquisition",
-  "version": "0.1.0",
+  "name": "sergio-impulsa-gestion",
+  "version": "1.0.0",
   "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
     "dev": "next dev",
-    "build": "next build",
-    "start": "next start",
-    "lint": "next lint"
+    "build": "next build && cp -r .next/static .next/standalone/.next/",
+    "start": "node --env-file-if-exists=.env .next/standalone/server.js",
+    "lint": "eslint .",
+    "typecheck": "next typegen && tsc --noEmit",
+    "test": "vitest run --project unit",
+    "test:integration": "vitest run --project integration",
+    "test:e2e": "playwright test --trace off",
+    "stack:env": "node scripts/generate-env.mjs",
+    "stack:up": "docker compose up -d --wait db auth rest storage gateway mailpit",
+    "stack:down": "docker compose down",
+    "db:migrate": "node --env-file-if-exists=.env scripts/migrate.mjs",
+    "db:bootstrap": "node --env-file-if-exists=.env scripts/bootstrap.mjs",
+    "db:seed-demo": "node --env-file-if-exists=.env scripts/seed-demo.mjs",
+    "worker": "node --env-file-if-exists=.env scripts/worker.mjs"
   },
   "dependencies": {
-    "next": "14.2.5",
-    "react": "^18",
-    "react-dom": "^18",
-    "lucide-react": "^0.400.0",
-    "recharts": "^2.12.7",
-    "clsx": "^2.1.1"
+    "@anthropic-ai/sdk": "1.25.0",
+    "@fontsource-variable/public-sans": "5.3.1",
+    "@supabase/ssr": "0.12.7",
+    "@supabase/supabase-js": "2.121.0",
+    "file-type": "22.4.0",
+    "lucide-react": "1.96.0",
+    "next": "16.5.3",
+    "nodemailer": "11.1.0",
+    "papaparse": "5.7.2",
+    "pdf-lib": "1.17.1",
+    "pg": "8.23.1",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "server-only": "0.0.1",
+    "unpdf": "3.1.0",
+    "zod": "4.6.7"
   },
   "devDependencies": {
-    "@types/node": "^20",
-    "@types/react": "^18",
-    "@types/react-dom": "^18",
-    "autoprefixer": "^10.0.1",
-    "postcss": "^8",
-    "tailwindcss": "^3.4.1",
-    "typescript": "^5"
+    "@playwright/test": "1.63.0",
+    "@tailwindcss/postcss": "4.3.5",
+    "@types/node": "22.20.8",
+    "@types/nodemailer": "8.0.2",
+    "@types/papaparse": "5.5.3",
+    "@types/pg": "8.23.1",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "eslint": "9.39.5",
+    "eslint-config-next": "16.5.3",
+    "tailwindcss": "4.3.5",
+    "typescript": "5.9.3",
+    "vitest": "5.1.2"
   }
 }

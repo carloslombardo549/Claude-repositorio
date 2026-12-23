@@ -1,16 +1,11 @@
-# dependencies
-node_modules/
-
-# Next.js build output
-.next/
-out/
-
-# env files
+node_modules
+.next
 .env
-.env.local
-.env.*.local
-
-# misc
+.env.*
+!.env.example
+next-env.d.ts
+*.tsbuildinfo
+test-results
+playwright-report
+backups
 .DS_Store
-*.pem
-npm-debug.log*
